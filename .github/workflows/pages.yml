@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - run: python build.py
         env:
-          # Change this to the custom domain (and add static/CNAME) when one is ready.
+          # The public address. Also set it under Settings, Pages, Custom domain.
           SITE_URL: https://boringweather.com
       - uses: actions/upload-pages-artifact@v3
         with:
