@@ -1,29 +1,17 @@
 #!/usr/bin/env python3
-"""Builds the Boring Weather static site from posts/*.md into _site/.
+"""Builds the Boring Weather static site from posts/*.json into _site/.
 
 Usage: python build.py [--posts DIR]
 
-Post file: posts/YYYY-MM-DD.md. See AUTHORING.md for the format and rules.
-
-    title: Warm through Saturday, cooler Sunday
-    issued: 5:44 AM CDT
-    source: https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD
-    alert: false
-    alert_url:
-    ---
-    === Minnesota forecast
-    Today :: Sunny and warmer than Tuesday.
-
-    === Extended forecast
-    | Thu | Dry | Mid 70s | Mid 50s |
-
-Standard library only.
+Post file: posts/YYYY-MM-DD.json. scripts/daily.py writes it; AUTHORING.md
+describes the fields. Standard library only.
 """
 import datetime
 import email.utils
 import html
-import pathlib
+import json
 import os
+import pathlib
 import shutil
 import sys
 import urllib.parse
@@ -39,54 +27,59 @@ PREFIX = urllib.parse.urlparse(BASE).path.rstrip("/")
 NAME = "Boring Weather"
 TAGLINE = "Minnesota forecast. Just the forecast."
 DEFAULT_SOURCE = "https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD"
-MAX_PAGES = 5
 
 CSS = """
-@font-face { font-family:"VT323"; src:url(__PREFIX__/vt323.woff2) format("woff2"); font-display:swap; }
-:root { --bg:#fff; --fg:#1a1a1a; --muted:#666; --rule:#e2e2e2; --alert:#b3261e; --link:#0b57d0; }
+:root { --bg:#fff; --fg:#1c1c1c; --muted:#5f6368; --rule:#e6e6e6; --card:#f4f4f2; --link:#0b57d0;
+  --al-bg:#fdecea; --al-bd:#f1b5b0; --al-fg:#8c1d18;
+  --warm-bg:#fdf0d5; --warm-fg:#7a4b00; --cold-bg:#e3eefc; --cold-fg:#0b3f85; --even-bg:#ececec; --even-fg:#4a4a4a; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#111; --fg:#e8e8e8; --muted:#9a9a9a; --rule:#2c2c2c; --alert:#f2b8b5; --link:#8ab4f8; }
+  :root { --bg:#141414; --fg:#ececec; --muted:#a0a4a8; --rule:#2e2e2e; --card:#1f1f1f; --link:#8ab4f8;
+    --al-bg:#3a1b19; --al-bd:#7a3430; --al-fg:#f5b8b3;
+    --warm-bg:#3d2e10; --warm-fg:#f1cf8f; --cold-bg:#16304f; --cold-fg:#a9c9f5; --even-bg:#2a2a2a; --even-fg:#c4c4c4; }
 }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; background:var(--bg); color:var(--fg);
-  font:18px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-main, header, footer { max-width:42rem; margin:0 auto; padding:0 16px; }
-header { padding-top:24px; padding-bottom:12px; }
+  font:17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+main, header, footer { max-width:42rem; margin:0 auto; padding:0 18px; }
+header { padding-top:22px; padding-bottom:8px; }
 header a { color:var(--fg); text-decoration:none; }
 .name { font-size:1.1rem; font-weight:700; }
 .tag { color:var(--muted); font-size:.9rem; margin:2px 0 0; }
 main { padding-top:8px; padding-bottom:24px; }
 a { color:var(--link); }
-h1.post-title { font-size:1.2rem; margin:0 0 12px; }
-.alert-note { border-left:4px solid var(--alert); padding:8px 12px; margin:0 0 16px; }
-.alert-note strong { color:var(--alert); }
-.scr { background:#1f2f9e; color:#fff; font-family:"VT323", ui-monospace, Menlo, Consolas, monospace;
-  font-size:26px; line-height:1.25; text-transform:uppercase; text-shadow:2px 2px 0 #000;
-  border:4px solid #0d1860; border-radius:4px; }
-.scr.alert { background:#8a1c1c; border-color:#4d0d0d; }
-.scr .hd, .scr .ft { background:#0d1860; display:flex; justify-content:space-between; gap:12px; padding:6px 16px; }
-.scr.alert .hd, .scr.alert .ft { background:#4d0d0d; }
-.scr .ft { font-size:20px; flex-wrap:wrap; }
-.scr .ttl { color:#ffe500; padding:12px 16px 0; font-size:32px; }
-.scr .bd { padding:6px 16px 16px; min-height:290px; }
-.scr .bd p { margin:0 0 12px; }
-.scr .y { color:#ffe500; }
-.scr .g { display:grid; gap:6px; text-align:center; margin-top:8px; }
-.scr .g div div { margin-bottom:6px; }
-@media (max-width: 480px) {
-  .scr { font-size:20px; }
-  .scr .ttl { font-size:26px; }
-  .scr .hd, .scr .bd, .scr .ttl { padding-left:10px; padding-right:10px; }
-  .scr .ft { font-size:16px; }
+h1.meta { font-size:.85rem; font-weight:400; color:var(--muted); margin:6px 0 12px; }
+h2 { font-size:1.2rem; margin:2rem 0 .5rem; }
+h3 { font-size:.9rem; font-weight:600; color:var(--muted); margin:1.25rem 0 .35rem; }
+p { margin:0 0 .8rem; }
+.alert { background:var(--al-bg); border:1px solid var(--al-bd); border-radius:12px; padding:.8rem 1.1rem; margin:0 0 .9rem; }
+.alert .hd { color:var(--al-fg); font-weight:600; margin:0; }
+.alert p { margin:.25rem 0 0; font-size:.95rem; }
+.alert .more { font-size:.85rem; }
+.stormline { background:var(--card); border-radius:12px; padding:.7rem 1.1rem; }
+.now { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin:0 0 .5rem; }
+.now .big { font-size:2.8rem; font-weight:600; line-height:1; }
+.row { display:grid; grid-template-columns:5.2rem 3.6rem 4.4rem minmax(0,1fr); gap:10px; padding:10px 0;
+  border-top:1px solid var(--rule); align-items:baseline; }
+.row b { font-weight:600; }
+.row small { display:block; color:var(--muted); font-size:.72rem; line-height:1.2; }
+.chip { display:inline-block; font-size:.8rem; padding:1px 8px; border-radius:8px; white-space:nowrap; }
+.chip.warm { background:var(--warm-bg); color:var(--warm-fg); }
+.chip.cold { background:var(--cold-bg); color:var(--cold-fg); }
+.chip.even { background:var(--even-bg); color:var(--even-fg); }
+.tl { display:grid; grid-template-columns:9.5rem minmax(0,1fr); gap:12px; padding:8px 0; border-top:1px solid var(--rule); }
+.tl span:first-child { color:var(--muted); font-size:.88rem; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr)); gap:12px; margin:1rem 0; }
+.card { background:var(--card); border-radius:8px; padding:.7rem 1rem; }
+.card small { display:block; color:var(--muted); font-size:.8rem; line-height:1.35; }
+.card strong { font-size:1.35rem; font-weight:600; }
+@media (max-width: 520px) {
+  .row { grid-template-columns:auto auto 1fr; gap:4px 14px; }
+  .row > span:last-child { grid-column:1 / -1; }
+  .row small { display:inline; margin-left:3px; }
+  .tl { grid-template-columns:1fr; gap:2px; }
 }
-.nav { display:flex; align-items:center; justify-content:center; gap:16px; margin:12px 0 0; }
-.nav button { font:inherit; font-size:16px; padding:6px 14px; border:1px solid var(--rule); border-radius:6px;
-  background:transparent; color:var(--fg); cursor:pointer; }
-.nav button:hover { border-color:var(--muted); }
-.nav span { font-size:14px; color:var(--muted); }
-.meta { color:var(--muted); font-size:.85rem; margin:12px 0 0; }
-.src { color:var(--muted); font-size:.9rem; margin:4px 0 0; }
+.src { color:var(--muted); font-size:.88rem; margin:1.5rem 0 0; }
 .archive-wrap { margin-top:2.2em; }
 .archive-wrap h2 { font-size:1.1rem; margin:0 0 .5em; }
 ul.archive { list-style:none; padding:0; margin:0; }
@@ -95,94 +88,75 @@ ul.archive time { color:var(--muted); font-size:.85rem; display:inline-block; mi
 footer { padding-top:16px; padding-bottom:40px; border-top:1px solid var(--rule); color:var(--muted); font-size:.85rem; }
 """
 
-# Collapses pages to one at a time. Without JavaScript every page stays visible.
-PAGER_JS = """
-(function () {
-  var pg = document.querySelectorAll('.scr .pg'), n = pg.length, i = 0;
-  if (n < 2) return;
-  var count = document.getElementById('pn'), label = document.getElementById('pl');
-  function show(k) {
-    i = (k + n) % n;
-    pg.forEach(function (p, j) { p.style.display = j === i ? 'block' : 'none'; });
-    count.textContent = (i + 1) + '/' + n;
-    label.textContent = 'Page ' + (i + 1) + ' of ' + n;
-  }
-  document.getElementById('pv').onclick = function () { show(i - 1); };
-  document.getElementById('nx').onclick = function () { show(i + 1); };
-  document.querySelector('.nav').hidden = false;
-  show(0);
-})();
-"""
-
 
 def esc(s):
-    return html.escape(s, quote=True)
+    return html.escape(str(s), quote=True)
 
 
-def parse_pages(path, body):
-    pages, cur = [], None
-    for raw in body.splitlines():
-        s = raw.strip()
-        if s.startswith("=== "):
-            cur = {"title": s[4:].strip(), "items": [], "grid": []}
-            pages.append(cur)
-            continue
-        if not s:
-            continue
-        if cur is None:
-            raise ValueError(f"{path.name}: body must start with '=== Page title'")
-        if s.startswith("|"):
-            cells = [c.strip() for c in s.strip("|").split("|")]
-            if len(cells) != 4:
-                raise ValueError(f"{path.name}: grid rows need 4 cells (day, sky, high, low): {s}")
-            cur["grid"].append(cells)
-        elif " :: " in s:
-            label, _, text = s.partition(" :: ")
-            cur["items"].append((label.strip(), text.strip()))
-        else:
-            cur["items"].append(("", s))
-    if not pages:
-        raise ValueError(f"{path.name}: no pages found")
-    if len(pages) > MAX_PAGES:
-        raise ValueError(f"{path.name}: {len(pages)} pages, maximum is {MAX_PAGES}")
-    for pg in pages:
-        if not pg["items"] and not pg["grid"]:
-            raise ValueError(f"{path.name}: page '{pg['title']}' is empty")
-    return pages
+# ---------------------------------------------------------------- parsing
+
+def _need(cond, name, msg):
+    if not cond:
+        raise ValueError(f"{name}: {msg}")
+
+
+def _str(v):
+    return isinstance(v, str) and v.strip() != ""
 
 
 def parse(path):
-    text = path.read_text(encoding="utf-8")
-    head, sep, body = text.partition("\n---\n")
-    if not sep:
-        raise ValueError(f"{path.name}: missing '---' line between header and body")
-    meta = {}
-    for line in head.splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            meta[k.strip().lower()] = v.strip()
-    if not meta.get("title"):
-        raise ValueError(f"{path.name}: missing title")
-    alert = meta.get("alert", "").lower() in ("true", "yes", "1")
-    if alert and not meta.get("alert_url"):
-        raise ValueError(f"{path.name}: alert posts need alert_url")
+    name = path.name
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{name}: not valid JSON ({e})") from e
+    _need(isinstance(d, dict), name, "top level must be an object")
+    _need(_str(d.get("title")), name, "missing title")
+    alerts = d.get("alerts", [])
+    _need(isinstance(alerts, list), name, "alerts must be a list")
+    for a in alerts:
+        _need(isinstance(a, dict) and all(_str(a.get(k)) for k in ("event", "headline", "text", "url")),
+              name, "each alert needs event, headline, text and url")
+    storm = d.get("storm")
+    if storm is None:
+        _need(_str(d.get("storm_line")), name, "no storm: storm_line is required")
+    else:
+        _need(isinstance(storm, dict) and _str(storm.get("track")) and _str(storm.get("how_sure")),
+              name, "storm needs track and how_sure")
+        _need(isinstance(storm.get("timeline"), list) and storm["timeline"], name, "storm needs a timeline")
+        for t in storm["timeline"]:
+            _need(isinstance(t, dict) and _str(t.get("when")) and _str(t.get("what")), name, "timeline items need when and what")
+        for c in storm.get("amounts", []):
+            _need(isinstance(c, dict) and _str(c.get("label")) and _str(c.get("value")), name, "amount cards need label and value")
+    now = d.get("now")
+    _need(isinstance(now, dict) and _str(now.get("summary")), name, "now.summary is required")
+    _need(isinstance(now.get("paragraphs"), list) and now["paragraphs"], name, "now.paragraphs is required")
+    secs = d.get("sections")
+    _need(isinstance(secs, list) and secs, name, "sections is required")
+    for s in secs:
+        _need(isinstance(s, dict) and _str(s.get("heading")) and isinstance(s.get("rows"), list) and s["rows"],
+              name, "each section needs a heading and rows")
+        for r in s["rows"]:
+            _need(isinstance(r, dict) and _str(r.get("label")) and _str(r.get("text")) and r.get("kind") in ("high", "low")
+                  and isinstance(r.get("temp"), (int, float)), name, "rows need label, kind, temp and text")
     return {
         "date": datetime.date.fromisoformat(path.stem),
-        "title": meta["title"],
-        "issued": meta.get("issued", ""),
-        "source": meta.get("source") or DEFAULT_SOURCE,
-        "alert": alert,
-        "alert_url": meta.get("alert_url", ""),
-        "pages": parse_pages(path, body),
+        "title": d["title"],
+        "issued": d.get("issued", ""),
+        "source": d.get("source") or DEFAULT_SOURCE,
+        "alerts": alerts,
+        "storm": storm,
+        "storm_line": d.get("storm_line", ""),
+        "now": now,
+        "sections": secs,
+        "closing": d.get("closing", ""),
     }
 
 
+# ---------------------------------------------------------------- rendering
+
 def long_date(d):
     return f"{d.strftime('%A, %B')} {d.day}, {d.year}"
-
-
-def short_date(d):
-    return f"{d.strftime('%a %b')} {d.day}"
 
 
 def path_for(d):
@@ -193,54 +167,78 @@ def url_for(d):
     return PREFIX + path_for(d)
 
 
-def render_page(pg):
-    out = ['<section class="pg">', f'<div class="ttl">{esc(pg["title"])}</div>', '<div class="bd">']
-    for label, text in pg["items"]:
-        lead = f'<span class="y">{esc(label)}</span> ' if label else ""
-        out.append(f"<p>{lead}{esc(text)}</p>")
-    if pg["grid"]:
-        cols = []
-        for day, sky, hi, lo in pg["grid"]:
-            cols.append(
-                f'<div><div class="y">{esc(day)}</div><div>{esc(sky)}</div>'
-                f'<div class="y">Hi</div><div>{esc(hi)}</div>'
-                f'<div class="y">Lo</div><div>{esc(lo)}</div></div>'
-            )
-        out.append(f'<div class="g" style="grid-template-columns:repeat({len(cols)},minmax(0,1fr))">{"".join(cols)}</div>')
-    out.append("</div></section>")
+def chip(delta):
+    if delta is None:
+        return ""
+    if delta > 0:
+        return f'<i class="chip warm">+{delta}</i>'
+    if delta < 0:
+        return f'<i class="chip cold">&minus;{abs(delta)}</i>'
+    return '<i class="chip even">normal</i>'
+
+
+def render_row(r):
+    cap = "high" if r["kind"] == "high" else "low"
+    return (
+        f'<div class="row"><b>{esc(r["label"])}</b>'
+        f'<span>{esc(round(r["temp"]))}&deg;<small>{cap}</small></span>'
+        f'<span>{chip(r.get("delta"))}</span><span>{esc(r["text"])}</span></div>'
+    )
+
+
+def render_storm(s):
+    out = ["<h2>The storm</h2>", "<h3>Where it's coming from</h3>", f"<p>{esc(s['track'])}</p>", "<h3>What it does here</h3>"]
+    for t in s["timeline"]:
+        out.append(f'<div class="tl"><span>{esc(t["when"])}</span><span>{esc(t["what"])}</span></div>')
+    cards = s.get("amounts", [])
+    if cards:
+        out.append('<div class="cards">')
+        for c in cards:
+            note = f"<small>{esc(c['note'])}</small>" if c.get("note") else ""
+            out.append(f'<div class="card"><small>{esc(c["label"])}</small><strong>{esc(c["value"])}</strong>{note}</div>')
+        out.append("</div>")
+    out.append(f"<p><b>How sure:</b> {esc(s['how_sure'])}</p>")
     return "\n".join(out)
 
 
-def render_screen(p):
-    parts = []
-    if p["alert"]:
-        parts.append(
-            '<div class="alert-note" role="alert"><strong>Active alert.</strong> '
-            "The National Weather Service has a watch, warning, or advisory in effect. "
-            f'<a href="{esc(p["alert_url"])}">Read the official alert.</a></div>'
+def render_post(p):
+    out = []
+    issued = f" &middot; Updated {esc(p['issued'])}" if p["issued"] else ""
+    out.append(f'<h1 class="meta">{esc(long_date(p["date"]))}{issued}</h1>')
+    for a in p["alerts"]:
+        out.append(
+            f'<div class="alert" role="alert"><p class="hd">{esc(a["headline"])}</p><p>{esc(a["text"])}</p>'
+            f'<p class="more"><a href="{esc(a["url"])}">Read the official alert</a></p></div>'
         )
-    cls = "scr alert" if p["alert"] else "scr"
-    issued = f"Issued {esc(p['issued'])}" if p["issued"] else ""
-    parts.append(f'<h1 class="post-title">{esc(p["title"])}</h1>')
-    parts.append(f'<article class="{cls}" aria-label="Forecast for {long_date(p["date"])}">')
-    parts.append(f'<div class="hd"><span>{NAME}</span><span>{short_date(p["date"])}</span></div>')
-    parts.extend(render_page(pg) for pg in p["pages"])
-    parts.append(f'<div class="ft"><span>Source: NWS Twin Cities</span><span>{issued}</span><span id="pn">1/{len(p["pages"])}</span></div>')
-    parts.append("</article>")
-    parts.append(
-        '<div class="nav" hidden><button id="pv" type="button">Previous page</button>'
-        f'<span id="pl">Page 1 of {len(p["pages"])}</span>'
-        '<button id="nx" type="button">Next page</button></div>'
+    if p["storm"]:
+        out.append(render_storm(p["storm"]))
+    else:
+        out.append(f'<p class="stormline"><b>Storm watch:</b> {esc(p["storm_line"])}</p>')
+    now = p["now"]
+    out.append("<h2>Right now</h2>")
+    temp = now.get("temp")
+    big = f'<span class="big">{esc(round(temp))}&deg;</span>' if isinstance(temp, (int, float)) else ""
+    feels = ""
+    if isinstance(now.get("feels_like"), (int, float)):
+        feels = f"It feels like {round(now['feels_like'])} outside. "
+    out.append(f'<div class="now">{big}<span>{esc(feels + now["summary"])}</span></div>')
+    out.extend(f"<p>{esc(t)}</p>" for t in now["paragraphs"])
+    for s in p["sections"]:
+        out.append(f"<h2>{esc(s['heading'])}</h2>")
+        if s.get("lead"):
+            out.append(f"<p>{esc(s['lead'])}</p>")
+        out.extend(render_row(r) for r in s["rows"])
+    if p["closing"]:
+        out.append(f'<p style="margin-top:1rem">{esc(p["closing"])}</p>')
+    out.append(
+        f'<p class="src">Written by an AI from the <a href="{esc(p["source"])}">NWS Twin Cities forecast discussion</a>, '
+        "the NWS point forecast, current observations, and NOAA climate normals. "
+        f'<time datetime="{p["date"].isoformat()}">{esc(long_date(p["date"]))}</time>.</p>'
     )
-    parts.append(
-        f'<p class="src">Written by an AI from the <a href="{esc(p["source"])}">NWS Twin Cities forecast discussion</a>. '
-        f'<time datetime="{p["date"].isoformat()}">{long_date(p["date"])}</time>.</p>'
-    )
-    return "\n".join(parts)
+    return "\n".join(out)
 
 
-def page(title, body_html, canonical, description, pager=False):
-    script = f"<script>{PAGER_JS}</script>" if pager else ""
+def page(title, body_html, canonical, description):
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -250,7 +248,6 @@ def page(title, body_html, canonical, description, pager=False):
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{BASE}{canonical}">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="{PREFIX}/feed.xml">
-<link rel="preload" href="{PREFIX}/vt323.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{PREFIX}/style.css">
 </head>
 <body>
@@ -262,10 +259,9 @@ def page(title, body_html, canonical, description, pager=False):
 {body_html}
 </main>
 <footer>
-<p>{NAME} summarizes the National Weather Service Twin Cities forecast discussion. Posts are written by an AI from that text, and the source is linked on every post. For warnings and emergencies, use <a href="https://www.weather.gov/mpx/">weather.gov/mpx</a> or NOAA Weather Radio.</p>
+<p>{NAME} summarizes the National Weather Service Twin Cities forecast discussion. Posts are written by an AI from that text and other NWS data, and the source is linked on every post. For warnings and emergencies, use <a href="https://www.weather.gov/mpx/">weather.gov/mpx</a> or NOAA Weather Radio.</p>
 <p><a href="{PREFIX}/feed.xml">RSS</a></p>
 </footer>
-{script}
 </body>
 </html>
 """
@@ -277,14 +273,19 @@ def write(path, content):
 
 
 def feed_html(p):
-    out = []
-    for pg in p["pages"]:
-        out.append(f"<h2>{esc(pg['title'])}</h2>")
-        for label, text in pg["items"]:
-            lead = f"<strong>{esc(label)}</strong> " if label else ""
-            out.append(f"<p>{lead}{esc(text)}</p>")
-        for day, sky, hi, lo in pg["grid"]:
-            out.append(f"<p><strong>{esc(day)}</strong> {esc(sky)}. High {esc(hi)}, low {esc(lo)}.</p>")
+    out = [f"<p><strong>{esc(a['headline'])}</strong> {esc(a['text'])}</p>" for a in p["alerts"]]
+    if p["storm"]:
+        out.append(f"<h2>The storm</h2><p>{esc(p['storm']['track'])}</p>")
+        out.extend(f"<p><strong>{esc(t['when'])}</strong> {esc(t['what'])}</p>" for t in p["storm"]["timeline"])
+        out.append(f"<p>How sure: {esc(p['storm']['how_sure'])}</p>")
+    else:
+        out.append(f"<p>Storm watch: {esc(p['storm_line'])}</p>")
+    out.append("<h2>Right now</h2>")
+    out.append(f"<p>{esc(p['now']['summary'])}</p>")
+    out.extend(f"<p>{esc(t)}</p>" for t in p["now"]["paragraphs"])
+    for s in p["sections"]:
+        out.append(f"<h2>{esc(s['heading'])}</h2>")
+        out.extend(f"<p><strong>{esc(r['label'])} {round(r['temp'])}&deg;</strong> {esc(r['text'])}</p>" for r in s["rows"])
     return "\n".join(out)
 
 
@@ -316,14 +317,14 @@ def main():
         posts_dir = pathlib.Path(sys.argv[sys.argv.index("--posts") + 1]).resolve()
     posts = []
     if posts_dir.exists():
-        for path in sorted(posts_dir.glob("*.md")):
+        for path in sorted(posts_dir.glob("*.json")):
             posts.append(parse(path))
     posts.sort(key=lambda p: p["date"], reverse=True)
 
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    write(OUT / "style.css", CSS.replace("__PREFIX__", PREFIX).strip() + "\n")
+    write(OUT / "style.css", CSS.strip() + "\n")
     if STATIC.exists():
         for f in STATIC.iterdir():
             if f.is_file():
@@ -331,14 +332,12 @@ def main():
 
     for p in posts:
         title = f"Minnesota forecast for {long_date(p['date'])} | {NAME}"
-        write(
-            OUT / path_for(p["date"]).strip("/") / "index.html",
-            page(title, render_screen(p), path_for(p["date"]), p["title"], pager=True),
-        )
+        write(OUT / path_for(p["date"]).strip("/") / "index.html",
+              page(title, render_post(p), path_for(p["date"]), p["title"]))
 
     if posts:
         latest = posts[0]
-        main_html = render_screen(latest)
+        main_html = render_post(latest)
         if len(posts) > 1:
             rows = "\n".join(
                 f'<li><time datetime="{p["date"].isoformat()}">{p["date"].strftime("%b")} {p["date"].day}, {p["date"].year}</time>'
@@ -347,20 +346,13 @@ def main():
             )
             main_html += f'\n<section class="archive-wrap"><h2>Earlier forecasts</h2><ul class="archive">\n{rows}\n</ul></section>'
         desc = latest["title"]
-        has_pager = True
     else:
         main_html = "<p>The first forecast is coming soon.</p>"
         desc = TAGLINE
-        has_pager = False
-    write(
-        OUT / "index.html",
-        page(f"{NAME}: Minnesota weather forecast, just the forecast", main_html, "/", desc, pager=has_pager),
-    )
+    write(OUT / "index.html", page(f"{NAME}: Minnesota weather forecast, just the forecast", main_html, "/", desc))
     write(OUT / "feed.xml", feed(posts))
-    write(
-        OUT / "404.html",
-        page(f"Not found | {NAME}", f'<h1 class="post-title">Not found</h1><p><a href="{PREFIX}/">Go to today\'s forecast.</a></p>', "/404.html", "Page not found"),
-    )
+    write(OUT / "404.html",
+          page(f"Not found | {NAME}", f'<h1 class="meta">Not found</h1><p><a href="{PREFIX}/">Go to today\'s forecast.</a></p>', "/404.html", "Page not found"))
     print(f"Built {len(posts)} post(s) into {OUT}")
 
 

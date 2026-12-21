@@ -1,0 +1,158 @@
+{
+  "title": "Winter storm Tuesday night through Wednesday",
+  "issued": "5:23 AM CST",
+  "source": "https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD",
+  "alerts": [
+    {
+      "event": "Winter Storm Watch",
+      "headline": "Winter Storm Watch: Tuesday evening through late Wednesday night",
+      "text": "Hennepin County is in it. A watch means a warning-level storm is possible. The NWS expects dangerous travel late Tuesday through early Thursday.",
+      "url": "https://forecast.weather.gov/MapClick.php?lat=44.9778&lon=-93.265"
+    }
+  ],
+  "storm": {
+    "track": "The parent system is over the Pacific Northwest today. Late Tuesday it digs into the Four Corners, where Utah, Colorado, Arizona and New Mexico meet, and a new low forms over Texas and Oklahoma. That low deepens fast and runs northeast toward the Great Lakes, reaching Ontario Wednesday night. Heavy snow falls along the way across southern and eastern Minnesota and western Wisconsin.",
+    "timeline": [
+      {
+        "when": "Tue night, 1 to 2 a.m.",
+        "what": "Drizzle turns to a mix, then snow after 2 a.m."
+      },
+      {
+        "when": "Wed, 3 to 6 a.m.",
+        "what": "Snow rates climb across southern and southeastern Minnesota, then spread north and east."
+      },
+      {
+        "when": "Wed morning to early afternoon",
+        "what": "More than 1 inch an hour is possible. Gusts 35 to 40 mph much of the day and overnight."
+      },
+      {
+        "when": "Wed night",
+        "what": "Snow tapers from south to north. 1 to 3 more inches in Minneapolis."
+      },
+      {
+        "when": "Thursday, first half",
+        "what": "The low keeps deepening as it moves into Ontario, so gusts continue. 50% chance of snow, mainly before noon. Blowing snow and poor visibility through Christmas Eve."
+      }
+    ],
+    "amounts": [
+      {
+        "label": "Minneapolis",
+        "value": "4 to 8 in",
+        "note": "3 to 5 Wed plus 1 to 3 Wed night (our sum)"
+      },
+      {
+        "label": "Watch area",
+        "value": "6 in or more",
+        "note": "near or over"
+      },
+      {
+        "label": "Narrow strip",
+        "value": "about 10 in",
+        "note": "somewhere inside the watch area"
+      }
+    ],
+    "how_sure": "Forecast models agree better than they did. Totals and where the heaviest strip sets up depend on how the storm develops over the next 24 to 48 hours."
+  },
+  "storm_line": "",
+  "now": {
+    "temp": 32,
+    "feels_like": 25,
+    "summary": "Overcast, southeast wind 8 mph.",
+    "paragraphs": [
+      "Quiet and mild, and the first day of winter. The high is 39, which is 12 above the normal high of 27. Mostly cloudy, no rain or snow. Southeast gusts reach 30 mph this afternoon as a low-pressure system strengthens over Montana and Nebraska and moves northeast.",
+      "Tonight's low is 34, which is 21 above the normal low of 13. Wind 5 to 15 mph, gusts to 25, easing overnight. There's a slight chance (20%) of drizzle after 5 a.m. Tuesday."
+    ]
+  },
+  "sections": [
+    {
+      "heading": "Tuesday through Wednesday",
+      "lead": "Mild and gray through Tuesday, then the storm.",
+      "rows": [
+        {
+          "label": "Tue",
+          "kind": "high",
+          "temp": 43,
+          "delta": 16,
+          "text": "Drizzle or light rain, not heavy and all liquid. It starts early Tuesday in the eastern half of the area and builds through the afternoon. For Minneapolis, mainly after 4 p.m. A cold front crosses in the afternoon and evening. Wind turns north-northwest at 5 to 10 mph in the morning."
+        },
+        {
+          "label": "Tue night",
+          "kind": "low",
+          "temp": 25,
+          "delta": 12,
+          "text": "Drizzle until 1 a.m., a drizzle and snow mix from 1 to 2, snow after 2 a.m. Less than half an inch possible. 50% chance of precipitation."
+        },
+        {
+          "label": "Wed",
+          "kind": "high",
+          "temp": 29,
+          "delta": 2,
+          "text": "Snow, 80% chance. 3 to 5 inches possible. North-northwest wind 15 to 20 mph, gusts 35 to 40 mph."
+        },
+        {
+          "label": "Wed night",
+          "kind": "low",
+          "temp": 13,
+          "delta": 0,
+          "text": "Snow likely, 70% chance. 1 to 3 more inches possible, tapering from south to north. Northwest wind around 20 mph, gusts to 35."
+        }
+      ]
+    },
+    {
+      "heading": "Thursday through Sunday",
+      "lead": "",
+      "rows": [
+        {
+          "label": "Thu",
+          "kind": "high",
+          "temp": 21,
+          "delta": -6,
+          "text": "50% chance of snow, mainly before noon. West-northwest wind 15 to 20 mph, gusts to 35."
+        },
+        {
+          "label": "Thu night",
+          "kind": "low",
+          "temp": 10,
+          "delta": -3,
+          "text": "No rain or snow. Partly cloudy. West wind 10 to 15 mph, gusts to 30."
+        },
+        {
+          "label": "Fri",
+          "kind": "high",
+          "temp": 27,
+          "delta": 0,
+          "text": "No rain or snow. Christmas Day, mostly sunny. Southwest wind about 10 mph."
+        },
+        {
+          "label": "Fri night",
+          "kind": "low",
+          "temp": 18,
+          "delta": 5,
+          "text": "No rain or snow. Partly cloudy. West wind 5 to 10 mph."
+        },
+        {
+          "label": "Sat",
+          "kind": "high",
+          "temp": 29,
+          "delta": 2,
+          "text": "No rain or snow. Mostly sunny. West-northwest wind 5 to 10 mph."
+        },
+        {
+          "label": "Sat night",
+          "kind": "low",
+          "temp": 14,
+          "delta": 1,
+          "text": "No rain or snow. Partly cloudy. West wind around 5 mph."
+        },
+        {
+          "label": "Sun",
+          "kind": "high",
+          "temp": 28,
+          "delta": 1,
+          "text": "No rain or snow. Mostly sunny. West wind around 5 mph."
+        }
+      ]
+    }
+  ],
+  "closing": "It's going to feel below zero on Christmas Eve and Christmas Day, and in the single digits or below through the end of the week. The weekend is calmer. The discussion puts highs in the upper 20s to low 30s with only minor chances of snow. The point forecast has none."
+}

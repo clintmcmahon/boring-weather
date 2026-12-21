@@ -1,0 +1,141 @@
+451
+FXUS63 KMPX 211123
+AFDMPX
+
+Area Forecast Discussion
+National Weather Service Twin Cities/Chanhassen MN
+523 AM CST Mon Dec 21 2026
+
+.KEY MESSAGES...
+
+- A Winter Storm Watch has been issued across eastern and
+  southern Minnesota and western Wisconsin. Heavy snow
+  accumulations and strong winds will create dangerous holiday
+  travel late Tuesday through early Thursday.
+
+- Much colder air combines with gusty northwesterly winds to
+  drop wind chills below zero Christmas Eve and Christmas Day.
+
+- Looking ahead, calmer weather settles in next weekend with
+  temperatures rebounding to near normal values for late
+  December.
+
+&&
+
+.DISCUSSION...
+Issued at 401 AM CST Mon Dec 21 2026
+
+TODAY...Aside from some breezy southeast winds, the first day of
+Winter will be quiet and mild with another day of highs in the
+mid/upper 30s to low 40s. Zooming out, the trough that will be
+responsible for our much anticipated winter system this week has
+arrived in the Pacific Northwest. The evolution of this feature over
+the next 24 to 48 hours will determine precip amounts and where the
+axis of heaviest snow sets up late Tuesday through Wednesday. An
+elongated surface low will begin to take shape across Montana down
+into Nebraska and to move to the northeast. This developing low will
+strengthen and increase southeasterly winds by this afternoon with
+gusts around 30 MPH expected. Winds diminish from southwest to
+northeast across the CWA overnight as the low continues to move east.
+
+TUESDAY...The low will be situated to our southwest as we head into
+Tuesday with a warm front expected to move across southeastern
+Minnesota and western Wisconsin. Warm advective precip will develop
+early Tuesday morning across the eastern half of the forecast area
+and increase in coverage into the afternoon. This precip is not
+expected to be heavy and should be all liquid. There is some
+uncertainty in the northwestward extent of this precip as guidance
+has varying levels of saturation. Not only is there a question of
+will it/won`t it be saturated enough to see precip, there may also
+some p-type concerns across west central Minnesota. Surface
+temperatures here should be near or just above freezing with colder
+temperatures aloft, so have gone with mainly drizzle and light snow.
+Further east, temperature profiles will start out warm enough for
+drizzle/light rain before the cold front moves through in the
+afternoon and evening.
+
+WEDNESDAY...Meanwhile, the main portion of the system will be
+getting its act together late in the day Tuesday into the
+overnight hours. The parent trough will be digging into the Four
+Corners region, spawning another surface low across Texas and
+Oklahoma. Guidance has come into somewhat better agreement with
+the strength and evolution of this feature and generally shows a
+negatively tilted trough moving across the south/central Plains
+and a rapidly deepening surface low. This will track to the
+northeast towards the Great Lakes and bring a swath of heavy
+snow up through southern and eastern Minnesota and western
+Wisconsin. In coordination with neighboring offices, went ahead
+with a Winter Storm Watch for Tuesday evening through early
+Thursday. There may need to be some adjustments to the western
+edge of the watch area, but that may end up being for more of a
+blowing snow threat. On that note, surface winds will be gusting
+35 to 40 MPH much of the day Wednesday and overnight. If our
+more open, blizzard-prone areas of southwestern Minnesota end up
+with enough snow, a headline of some sort may be warranted.
+
+PRECIP DETAILS...The bulk of the precip ramps up late Tuesday night.
+Initially, temperatures will still be warm enough across
+western Wisconsin and possibly far eastern Minnesota to allow
+for rain or a rain/snow mix. By early Wednesday morning, the
+predominant p-type should be all snow. Further west,
+temperatures are colder at the time of precip onset that p-type
+is not a concern. Snowfall rates begin to increase across
+southern/southeastern Minnesota by 09z-12z and spread north and
+eastward with rates greater than 1"/hour possible through early
+afternoon. Total snowfall amounts are expected to be near or
+greater than 6" for the Watch area with a narrow strip of higher
+totals, maybe approaching 10" expected somewhere within that.
+
+THURSDAY AND BEYOND...Snowfall should begin to taper off from south
+to north Wednesday night as the low moves into Ontario. The low
+looks to continue to deepen as it does so, allowing for the
+gusty winds to continue through at least the first half of the
+day Thursday. This could make for hazardous travel through
+Christmas Eve due to blowing snow/reduced visibilities in
+addition to whatever snow is left on roadways. With colder
+temperatures on the backside of this system, wind chills will
+fall into the single digits and below zero through the end of
+the week. By the weekend, temperatures rebound back into the
+upper 20s and low 30s with only minor chances for additional
+snowfall through the end of the period.
+
+&&
+
+.AVIATION /12Z TAFS THROUGH 18Z TUESDAY/...
+Issued at 510 AM CST Mon Dec 21 2026
+
+Breezy southeasterly winds will be the main concern for today
+with gusts of 20-25kts expected through this evening. Lower cigs
+move in after 00z with a further drop to IFR by the end of the
+period. With some drizzle/mist developing early tomorrow
+morning, some LIFR conditions are possible.
+
+KMSP...MVFR cigs develop after 00z and will lower through early
+Tuesday morning and become IFR just before 12z. Added a PROB30
+for drizzle/mist and LIFR conditions at the end of the period.
+Southeast winds increase by late morning and remain elevated
+until late tonight.
+
+/OUTLOOK FOR KMSP/
+TUE...IFR/DZ, chc LIFR/-SN late. Wind NW 5-15kts.
+WED...MVFR/IFR. +SN. Wind NW 15-20G35kts.
+THU...MVFR bcmg VFR. Wind NW 15-20G35kts.
+
+&&
+
+.MPX WATCHES/WARNINGS/ADVISORIES...
+MN...Winter Storm Watch from Tuesday evening through late Wednesday
+     night for Anoka-Blue Earth-Brown-Carver-Chisago-Dakota-
+     Faribault-Freeborn-Goodhue-Hennepin-Isanti-Kanabec-Le
+     Sueur-Martin-McLeod-Mille Lacs-Nicollet-Ramsey-Rice-Scott-
+     Sherburne-Sibley-Steele-Waseca-Washington-Watonwan-Wright.
+WI...Winter Storm Watch from Tuesday evening through late Wednesday
+     night for Barron-Chippewa-Dunn-Eau Claire-Pepin-Pierce-
+     Polk-Rusk-St. Croix.
+
+&&
+
+$$
+
+DISCUSSION...Dye
+AVIATION...Dye
