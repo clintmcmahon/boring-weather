@@ -7,7 +7,7 @@ Every morning an Action fetches the NWS Twin Cities forecast discussion, has Cla
 ## How it works
 
 - `scripts/daily.py` fetches https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD&format=CI&version=1&glossary=0 and falls back to api.weather.gov if the page fails. It stops if the discussion is more than 12 hours old.
-- Claude writes the summary following `AUTHORING.md`. Before saving, the script checks that every number in the post appears in the discussion, that the title is 8 words or fewer, that there are section headings, that the post is under 900 words, and that `build.py` accepts the file. If a check fails twice, nothing is published.
+- Claude writes the summary following `AUTHORING.md`. Before saving, the script checks that every number in the post appears in the discussion, that the title is 8 words or fewer, that there are section headings, that the short version includes the totals the discussion gives (when it gives any), the post is under 600 words, and that `build.py` accepts the file. If a check fails twice, nothing is published.
 - `.github/workflows/daily.yml` pushes the post to a `post/DATE` branch, opens a pull request, merges it, and deploys. Nothing is committed straight to `main`. Set the variable `BW_MODE` to `review` to leave the pull request open for you to merge.
 - `build.py` turns `posts/YYYY-MM-DD.md` into the site (Python standard library only). The styling is `CSS` at the top of that file.
 

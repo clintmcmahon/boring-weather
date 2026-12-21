@@ -8,7 +8,7 @@ First line: `TITLE: <headline, 8 words or fewer>`. Then the post in Markdown: `#
 
 ## Content
 
-Start with `## The short version`: three or four sentences with the main message and the biggest hazard. Then one section per stretch of time in order, such as today, tomorrow, the storm, and looking ahead. Follow what the discussion emphasizes. If it describes a storm, cover where it comes from and where it goes, when it starts, how much snow or rain, the wind, and when it ends. Say where the NWS is unsure and why.
+Start with `## The short version`: one or two sentences with the main message and the biggest hazard, then a short `- ` list with the numbers a reader would want at a glance. Include every total the discussion gives (snow, rain, ice, wind gusts), each with its number and unit, plus timing and the biggest risk. Then one section per stretch of time in order, such as today, tomorrow, the storm, and looking ahead. Follow what the discussion emphasizes. If it describes a storm, cover where it comes from and where it goes, when it starts, how much snow or rain, the wind, and when it ends. Say where the NWS is unsure and why.
 
 Explain technical terms inside the sentence where each first appears, in a short clause or parentheses. Prefer plain words over a technical term. Keep a term only when readers will hear it elsewhere (watch, warning, wind chill, front), and then explain it once. No glossary or "words explained" section.
 
@@ -19,4 +19,4 @@ Explain technical terms inside the sentence where each first appears, in a short
 - Convert UTC hours such as 09z using the local time shown in brackets next to them. Convert knots to mph (1 knot is about 1.15 mph), or leave aviation details out.
 - Leave out the aviation section unless it adds something a reader needs.
 - Say who and where: name the counties or areas the discussion names.
-- Under 800 words.
+- Short and easy to read: aim for 400 to 500 words, never more than 600. Short paragraphs of three sentences or fewer. Cut hedging and detail that doesn't change what a reader should do. Don't repeat the short version's facts in a later section unless you add something new.
