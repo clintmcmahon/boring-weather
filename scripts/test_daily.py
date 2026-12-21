@@ -19,7 +19,7 @@ import daily  # noqa: E402
 AFD = (ROOT / "tests" / "fixtures" / "afd_2026-12-21.txt").read_text()
 TODAY = datetime.date(2026, 12, 21)
 ISSUED = datetime.datetime(2026, 12, 21, 5, 23, tzinfo=daily.TZ)
-POST = ROOT / "posts" / "2026-12-21.md"
+POST = ROOT / "tests" / "fixtures" / "posts" / "2026-12-21.md"
 
 
 def page_html(text=AFD):
@@ -98,6 +98,50 @@ class Checks(unittest.TestCase):
             path = pathlib.Path(d) / "2026-12-21.md"
             path.write_text(text)
             self.assertEqual(build.parse(path)["title"], "Snow Wednesday")
+
+
+class Refreshing(unittest.TestCase):
+    def test_header_records_the_exact_issue_time(self):
+        text = daily.assemble("Snow Wednesday", "## A\nText", ISSUED)
+        self.assertIn("issued_at: 2026-12-21T05:23:00-06:00", text)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "2026-12-21.md"
+            path.write_text(text)
+            self.assertEqual(daily.existing_issued(path), ISSUED)
+            self.assertEqual(build.parse(path)["issued"], "5:23 AM CST")
+
+    def test_post_without_issued_at_reads_as_unknown(self):
+        self.assertIsNone(daily.existing_issued(POST))
+
+    def test_newer_discussion_compares_later(self):
+        newer = ISSUED + datetime.timedelta(hours=6)
+        self.assertTrue(newer > ISSUED)
+        self.assertFalse(ISSUED >= newer)
+
+
+class Saving(unittest.TestCase):
+    def test_force_overwrite_replaces_the_post(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "2026-12-21.md"
+            out.write_text(daily.assemble("Old title", "## A\nold", ISSUED))
+            daily.save_post(out, daily.assemble("New title", "## A\nnew", ISSUED))
+            self.assertEqual(build.parse(out)["title"], "New title")
+
+    def test_bad_overwrite_keeps_the_old_post(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "2026-12-21.md"
+            good = daily.assemble("Old title", "## A\nold", ISSUED)
+            out.write_text(good)
+            with self.assertRaises(ValueError):
+                daily.save_post(out, "title: x\nno separator\n")
+            self.assertEqual(out.read_text(), good)
+
+    def test_bad_new_post_leaves_no_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = pathlib.Path(d) / "2026-12-21.md"
+            with self.assertRaises(ValueError):
+                daily.save_post(out, "title: x\nno separator\n")
+            self.assertFalse(out.exists())
 
 
 class Site(unittest.TestCase):

@@ -20,6 +20,8 @@ Every morning an Action fetches the NWS Twin Cities forecast discussion, has Cla
 
 First run: Actions, "Daily forecast", Run workflow with `fetch_only` ticked. It prints the discussion it fetched. Run it again unticked to write a post.
 
+The NWS reissues the discussion several times a day. The workflow checks every three hours and rewrites today's post only when the NWS has issued a newer discussion than the one the post was built from (each post records this as `issued_at`). A check with nothing new stops before the AI step and costs nothing. To rewrite today's post anyway, run the workflow with `force` ticked (locally: `python scripts/daily.py --force`). The old post is kept if a new draft fails the checks.
+
 ## Local
 
 ```
