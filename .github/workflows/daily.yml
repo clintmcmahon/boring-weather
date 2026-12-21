@@ -13,6 +13,10 @@ on:
         description: "Only fetch the forecast discussion and print it. Writes nothing and calls no AI."
         type: boolean
         default: false
+      force:
+        description: "Rewrite today's post even if one exists, using the newest forecast discussion (the NWS reissues it several times a day)."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,38 +45,46 @@ jobs:
       - name: Fetch only
         if: github.event.inputs.fetch_only == 'true'
         run: python scripts/daily.py --fetch-only
-      - name: Skip if today's branch already exists
+      - name: Pick the branch name
         if: github.event.inputs.fetch_only != 'true'
         id: guard
         run: |
           D=$(TZ=America/Chicago date +%F)
           echo "date=$D" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --heads origin "post/$D" >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            echo "branch=post/$D-update-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=post/$D" >> "$GITHUB_OUTPUT"
+            # Skip if today's branch already exists (the second schedule entry, or a pull request left open).
+            if git ls-remote --exit-code --heads origin "post/$D" >/dev/null 2>&1; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - name: Write post
         if: github.event.inputs.fetch_only != 'true' && steps.guard.outputs.skip != 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BW_FORCE: ${{ github.event.inputs.force }}
         run: python scripts/daily.py
       - name: Open pull request
         if: github.event.inputs.fetch_only != 'true' && steps.guard.outputs.skip != 'true'
         run: |
           D="${{ steps.guard.outputs.date }}"
+          B="${{ steps.guard.outputs.branch }}"
           if [ -z "$(git status --porcelain posts)" ]; then
-            echo "No new post"; exit 0
+            echo "No new post, or the new post is identical to the current one"; exit 0
           fi
           git config user.name "Boring Weather bot"
           git config user.email "actions@users.noreply.github.com"
-          git checkout -b "post/$D"
+          git checkout -b "$B"
           git add "posts/$D.md"
           git commit -m "Forecast for $D"
-          git push origin "post/$D"
-          gh pr create --base main --head "post/$D" \
+          git push origin "$B"
+          gh pr create --base main --head "$B" \
             --title "Forecast for $D" \
             --body "Summarized by scripts/daily.py from the NWS Twin Cities forecast discussion. The number and format checks passed before this branch was created."
           if [ "$BW_MODE" = "auto" ]; then
-            gh pr merge "post/$D" --squash --delete-branch
+            gh pr merge "$B" --squash --delete-branch
             # A merge made with the workflow token does not trigger other workflows, so deploy explicitly.
             gh workflow run pages.yml --ref main
           fi

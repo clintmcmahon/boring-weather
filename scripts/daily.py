@@ -7,10 +7,12 @@ Environment:
   ANTHROPIC_MODEL    optional, default claude-sonnet-5-5
   BW_DATE            optional YYYY-MM-DD, default today in America/Chicago
 
-Usage: python scripts/daily.py [--dry-run] [--fetch-only]
+Usage: python scripts/daily.py [--dry-run] [--fetch-only] [--force]
 
   --fetch-only  fetch and print the discussion, call nothing else
   --dry-run     print the post instead of saving it
+  --force       rewrite today's post even if one exists (the NWS reissues the
+                discussion several times a day). The old post is kept if the new one fails.
 
 Exit codes: 0 = post written (or already exists), 1 = nothing written, reason printed.
 Standard library only.
@@ -201,15 +203,32 @@ def assemble(title, body, issued):
     return "\n".join(head) + "\n" + body.strip() + "\n"
 
 
+def save_post(out, text):
+    """Write the post and let the site generator validate it. On failure the previous file is restored."""
+    old = out.read_text(encoding="utf-8") if out.exists() else None
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    try:
+        import build
+        build.parse(out)
+    except Exception as e:  # noqa: BLE001
+        if old is None:
+            out.unlink()
+        else:
+            out.write_text(old, encoding="utf-8")
+        raise ValueError(f"Site generator rejected the post: {e}") from e
+
+
 # ---------------------------------------------------------------- main
 
 def main(argv):
     dry = "--dry-run" in argv
+    force = "--force" in argv or os.environ.get("BW_FORCE", "").lower() == "true"
     now = datetime.datetime.now(UTC)
     today = datetime.date.fromisoformat(os.environ["BW_DATE"]) if os.environ.get("BW_DATE") else now.astimezone(TZ).date()
     out = ROOT / "posts" / f"{today.isoformat()}.md"
-    if out.exists() and "--fetch-only" not in argv:
-        print(f"{out.name} already exists; nothing to do")
+    if out.exists() and not force and "--fetch-only" not in argv:
+        print(f"{out.name} already exists; nothing to do (use --force to rewrite it)")
         return 0
     try:
         source, issued = get_discussion(now)
@@ -241,14 +260,10 @@ def main(argv):
             if dry:
                 print(text)
                 return 0
-            out.parent.mkdir(exist_ok=True)
-            out.write_text(text, encoding="utf-8")
-            try:  # the site generator is the final format check
-                import build
-                build.parse(out)
-            except Exception as e:  # noqa: BLE001
-                out.unlink()
-                problems = [f"Site generator rejected the post: {e}"]
+            try:
+                save_post(out, text)
+            except ValueError as e:
+                problems = [str(e)]
                 continue
             print(f"Wrote {out}")
             return 0
