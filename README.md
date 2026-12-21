@@ -44,6 +44,6 @@ One-time setup, in the repo's Settings:
 
 1. Secrets and variables, Actions, Secrets: add `ANTHROPIC_API_KEY`.
 2. Same page, Variables: add `NWS_CONTACT` (an email address or URL; it goes in the User-Agent the NWS asks for).
-3. Variables: `BW_MODE` is `draft` by default (each day's post is pushed to a `draft/DATE` branch to merge). Set it to `publish` to commit straight to `main` and deploy.
+3. Nothing else is needed to publish: posts are committed straight to `main` and deployed with no review step. To review first, add the variable `BW_MODE` set to `draft`; each day's post is then pushed to a `draft/DATE` branch to merge.
 
 Try it from the Actions tab with "Run workflow" before waiting for the schedule. Tests: `python -m unittest discover -s scripts -p 'test_*.py'`.

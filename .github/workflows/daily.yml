@@ -22,8 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      # draft: push a draft/DATE branch for you to merge. publish: commit to main and deploy.
-      BW_MODE: ${{ vars.BW_MODE || 'draft' }}
+      # publish (default): commit to main and deploy with no review step. Set the BW_MODE
+      # variable to draft to push a draft/DATE branch for manual merging instead.
+      BW_MODE: ${{ vars.BW_MODE || 'publish' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
