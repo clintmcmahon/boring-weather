@@ -35,3 +35,15 @@ Output goes to `_site/`.
 ## One-time setup
 
 In the repo settings under Pages, set the source to GitHub Actions. The custom domain comes from `static/CNAME`.
+
+## Daily automation
+
+`.github/workflows/daily.yml` runs every morning. `scripts/daily.py` pulls the latest NWS Twin Cities forecast discussion, the active alerts for Minneapolis, and the point forecast from api.weather.gov, then asks Claude to write the pages following `AUTHORING.md`. The program, not the model, writes the header (issue time, source, alert flag, alert link). Before anything is saved it checks that every number in the post appears in the fetched data, that every active alert is on page 1, that no agency shorthand is left in, and that `build.py` accepts the file. If a check fails twice, or the discussion is missing or older than 12 hours, nothing is published and the run fails so GitHub emails you.
+
+One-time setup, in the repo's Settings:
+
+1. Secrets and variables, Actions, Secrets: add `ANTHROPIC_API_KEY`.
+2. Same page, Variables: add `NWS_CONTACT` (an email address or URL; it goes in the User-Agent the NWS asks for).
+3. Variables: `BW_MODE` is `draft` by default (each day's post is pushed to a `draft/DATE` branch to merge). Set it to `publish` to commit straight to `main` and deploy.
+
+Try it from the Actions tab with "Run workflow" before waiting for the schedule. Tests: `python -m unittest discover -s scripts -p 'test_*.py'`.
