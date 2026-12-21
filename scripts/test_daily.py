@@ -19,7 +19,7 @@ import daily  # noqa: E402
 AFD = (ROOT / "tests" / "fixtures" / "afd_2026-12-21.txt").read_text()
 TODAY = datetime.date(2026, 12, 21)
 ISSUED = datetime.datetime(2026, 12, 21, 5, 23, tzinfo=daily.TZ)
-POST = ROOT / "tests" / "fixtures" / "post_2026-12-21.md"
+POST = ROOT / "tests" / "fixtures" / "posts" / "2026-12-21.md"
 
 
 def page_html(text=AFD):
