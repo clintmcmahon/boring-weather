@@ -74,6 +74,9 @@ class Checks(unittest.TestCase):
     def test_exclamation_rejected(self):
         self.assertTrue(any("exclamation" in p for p in self.check("Storm", "## A\nBig snow!")))
 
+    def test_glossary_section_rejected(self):
+        self.assertTrue(any("glossary" in p for p in self.check("Storm", "## A\nok\n\n## Words explained\n- term: meaning")))
+
     def test_needs_headings(self):
         self.assertTrue(any("headings" in p for p in self.check("Storm", "Just a paragraph.")))
 
@@ -111,7 +114,8 @@ class Site(unittest.TestCase):
     def test_rendered_post(self):
         h = build.render_post(build.parse(POST))
         self.assertIn("<h1>Winter storm Tuesday night through Wednesday</h1>", h)
-        self.assertIn("<h2>Words explained</h2>", h)
+        self.assertNotIn("Words explained", h)
+        self.assertIn("an early heads-up that conditions could reach warning level", h)
         self.assertIn("NWS forecast discussion issued 5:23 AM CST", h)
 
     def test_parse_rejects_bad_files(self):

@@ -37,17 +37,19 @@ TAGLINE = "Minnesota forecast. Just the forecast."
 DEFAULT_SOURCE = "https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD"
 
 CSS = """
-body { max-width:40rem; margin:0 auto; padding:1rem; font:18px/1.6 Georgia, "Times New Roman", serif; color:#000; background:#fff; }
+body { max-width:40rem; margin:0 auto; padding:1.25rem 1rem 2rem; background:#f6f4ee; color:#2b2b2b;
+  font:18px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 h1 { font-size:1.6rem; line-height:1.25; margin:1.2rem 0 .3rem; }
-h2 { font-size:1.25rem; margin:1.8rem 0 .4rem; }
+h2 { font-size:1.25rem; margin:2rem 0 .4rem; }
+p { margin:0 0 1rem; }
 .site { font-size:1rem; margin:0; }
-.site a { color:#000; font-weight:bold; text-decoration:none; }
-.meta, .src, footer { color:#555; font-size:.9rem; }
+.site a { color:#2b2b2b; font-weight:bold; text-decoration:none; }
+.meta, .src, footer { color:#5e5b54; font-size:.9rem; }
 ul { padding-left:1.3rem; }
 li { margin-bottom:.4rem; }
-a { color:#0000ee; }
+a { color:#1a5aa6; }
 ul.archive { list-style:none; padding:0; }
-footer { margin-top:2.5rem; padding-top:1rem; border-top:1px solid #ccc; }
+footer { margin-top:2.5rem; padding-top:1rem; border-top:1px solid #d8d4c8; }
 """
 
 
