@@ -1,0 +1,68 @@
+name: Daily forecast
+
+# Writes the day's post from NWS data. Two schedule entries cover winter and summer
+# time (both land after the early-morning forecast discussion). The second one is a
+# no-op when the first already produced a post.
+on:
+  schedule:
+    - cron: "17 11 * * *"
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: daily-forecast
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # draft: push a draft/DATE branch for you to merge. publish: commit to main and deploy.
+      BW_MODE: ${{ vars.BW_MODE || 'draft' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Skip if a draft for today already exists
+        id: guard
+        run: |
+          D=$(TZ=America/Chicago date +%F)
+          echo "date=$D" >> "$GITHUB_OUTPUT"
+          if [ "$BW_MODE" = "draft" ] && git ls-remote --exit-code --heads origin "draft/$D" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Write post
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NWS_CONTACT: ${{ vars.NWS_CONTACT }}
+        run: python scripts/daily.py
+      - name: Commit
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          D="${{ steps.guard.outputs.date }}"
+          if [ ! -f "posts/$D.md" ] || [ -z "$(git status --porcelain posts)" ]; then
+            echo "No new post"; exit 0
+          fi
+          git config user.name "Boring Weather bot"
+          git config user.email "actions@users.noreply.github.com"
+          if [ "$BW_MODE" = "publish" ]; then
+            git add "posts/$D.md"
+            git commit -m "Forecast for $D"
+            git push origin HEAD:main
+            # Pushes made with the workflow token do not trigger other workflows, so deploy explicitly.
+            gh workflow run pages.yml --ref main
+          else
+            git checkout -b "draft/$D"
+            git add "posts/$D.md"
+            git commit -m "Draft forecast for $D"
+            git push origin "draft/$D"
+          fi
