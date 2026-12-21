@@ -187,6 +187,8 @@ def check_post(title, body, source, issued, today):
         problems.append(f"Body has {len(body.split())} words; the limit is {MAX_WORDS}")
     if not re.search(r"^## ", body, re.M):
         problems.append("Body needs '## ' section headings")
+    if re.search(r"^## .*(glossary|words explained)", body, re.I | re.M):
+        problems.append("Explain terms inside the text, not in a glossary section")
     if "!" in title + body:
         problems.append("No exclamation marks")
     for n in sorted(numbers_in(title + "\n" + body) - allowed_numbers(source, issued, today), key=float):
