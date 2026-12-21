@@ -8,6 +8,11 @@ on:
     - cron: "17 11 * * *"
     - cron: "17 12 * * *"
   workflow_dispatch:
+    inputs:
+      check_sources:
+        description: "Only fetch the NWS and NOAA data and print what came back. Writes nothing and calls no AI."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,7 +38,13 @@ jobs:
           python-version: "3.12"
       - name: Run tests
         run: python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Check sources
+        if: github.event.inputs.check_sources == 'true'
+        env:
+          NWS_CONTACT: ${{ vars.NWS_CONTACT }}
+        run: python scripts/daily.py --check-sources
       - name: Skip if today's branch already exists
+        if: github.event.inputs.check_sources != 'true'
         id: guard
         run: |
           D=$(TZ=America/Chicago date +%F)
@@ -42,13 +53,13 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Write post
-        if: steps.guard.outputs.skip != 'true'
+        if: github.event.inputs.check_sources != 'true' && steps.guard.outputs.skip != 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NWS_CONTACT: ${{ vars.NWS_CONTACT }}
         run: python scripts/daily.py
       - name: Open pull request
-        if: steps.guard.outputs.skip != 'true'
+        if: github.event.inputs.check_sources != 'true' && steps.guard.outputs.skip != 'true'
         run: |
           D="${{ steps.guard.outputs.date }}"
           if [ -z "$(git status --porcelain posts)" ]; then
@@ -57,7 +68,7 @@ jobs:
           git config user.name "Boring Weather bot"
           git config user.email "actions@users.noreply.github.com"
           git checkout -b "post/$D"
-          git add "posts/$D.md"
+          git add "posts/$D.json"
           git commit -m "Forecast for $D"
           git push origin "post/$D"
           gh pr create --base main --head "post/$D" \

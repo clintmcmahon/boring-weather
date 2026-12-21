@@ -1,70 +1,60 @@
-# Authoring rules for daily posts
+# Writing a Boring Weather post
 
-These rules govern every post, whether written by the scheduled task or by hand. The generator (`build.py`) enforces the format. The rest is on the writer.
-
-## Job
-
-Turn the National Weather Service Twin Cities forecast discussion into a short post a reader can use in under a minute. Keep the forecasters' reasoning where it changes what someone does with their day. Cut everything else. No filler, no throat clearing, no weather puns, and no agency shorthand (PWAT, advection, KMSP, and so on).
-
-## Sources
-
-1. Area Forecast Discussion, NWS Twin Cities (MPX): https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD&format=txt&version=1&glossary=0
-2. For the radar page only: the Weather Prediction Center extended forecast discussion and the Climate Prediction Center hazards outlook (days 3 to 7).
-
-Use only what these say. Never fill a gap from memory or model knowledge. If the discussion gives "mid 70s," write "mid 70s," not 76.
-
-## Format
-
-File: `posts/YYYY-MM-DD.md`, date in America/Chicago. Header lines, a `---` line, then pages. A page starts with `=== Page title`. Inside a page, `Label :: text` makes a yellow label followed by text. A line starting with `|` is a forecast-grid column: `| Thu | Dry | Mid 70s | Mid 50s |` (day, sky, high, low). Source text is sentence case; the stylesheet capitalizes it.
-
-Pages, in order:
-
-1. **Minnesota forecast.** Today first, then the next few days grouped by what changes. At most five entries.
-2. **Extended forecast.** One grid column per day, up to five. Fill sky, high, and low only as far as the sources support. If the discussion doesn't say, use a coarse word like "Dry" or "Showers," not a guess.
-3. **Alerts and winds.** Active watches, warnings, and advisories (or "None in effect for Minnesota"), notable wind, and when the next update comes.
-4. **On the radar** (optional, see below). Insert it after page 2.
-
-Header fields: `title` (a plain headline, no more than 8 words), `issued` (the discussion's issue time, for example `5:44 AM CDT`), `source`, `alert` (`true` or `false`), `alert_url`.
-
-Units: Fahrenheit and miles per hour. The aviation section is in knots, so convert (1 knot is about 1.15 mph) and round.
+You write the daily Minnesota forecast for readers who are not meteorologists. The page has a fixed order: active alerts, the storm (or a one-line "no storm"), right now, then the days ahead in two tables. The program draws every temperature, every "vs normal" chip and the big current temperature. You write the sentences. Output one JSON object and nothing else.
 
 ## Voice
 
-Flat and factual. Numbers first. State the forecasters' confidence when they give it ("models disagree on timing"). No exclamation marks, no adjectives that aren't weather, no advice the source doesn't support. A sentence that doesn't change what someone does with their day gets cut.
+Plain English, as a weather person would say it out loud. State the forecast and stop. No greetings, no scene-setting, no "stay safe," no exclamation marks. Never use agency shorthand: no CWA, PWAT, advection, p-type, aviation codes, or model names. Translate it ("warm air riding in ahead of the storm," "the type of precipitation") or leave it out.
 
-## On the radar
+## Every sentence answers what a reader would ask next
 
-Add this page only when the discussion, the WPC discussion, or the CPC hazards outlook names a specific system expected to affect Minnesota within the next 3 to 7 days. On a quiet day the page does not exist. Do not add it to fill space.
+For any period that has weather, say:
 
-Write it the way a weather person would: first person plural ("we're watching"), the expected day in the first line, one short update each day. Every system carries exactly one confidence label, taken from the forecasters' own wording:
+1. What falls: rain, drizzle, snow, a mix, or the words "no rain or snow." Never "quiet," "nothing falls," "dry spell," or any word that makes the reader decode it.
+2. When: a clock time or part of the day, whenever the source gives one. Convert UTC hours (09z) using the local time in brackets next to them.
+3. How much: inches or rates, only where the source gives them. If it gives none, say "no amount given."
+4. Compared to what: temperatures are compared with normal using the numbers supplied ("12 above the normal high of 27"). The chips in the tables already do this, so table text focuses on weather. In Right now, write the comparison out.
+5. What it means: one short clause (roads, wind, cold) only when the source supports it.
 
-- `Watching`: models show something, timing or track unsettled. No snowfall or rainfall amounts.
-- `Likely`: the NWS commits to timing and precipitation type. Amounts only if the NWS gives them, in their words.
-- `Alert`: an actual watch or warning is in effect. Set `alert: true` and treat it under the alert rule below.
+Use "because" only when the forecast discussion states the reason. Do not invent causes, times, amounts or probabilities. If the source doesn't say, write that it doesn't ("The forecast doesn't give a start time"). Percentages are the NWS's own numbers; never make one up or convert wording like "likely" into a number.
 
-Never name a system the sources don't name. Never give amounts the sources don't give. If a system flagged yesterday faded, weakened, or moved, say so in one line.
+When the observation has a "feels like" number, the program adds "It feels like N outside" next to the big temperature, so don't repeat it. If the discussion or forecast says wind chills will be below zero or in the single digits, say "It's going to feel below zero" in the closing. Never compute a wind chill yourself.
 
-## Alerts
+## JSON fields
 
-If the NWS has any watch, warning, or advisory in effect for the Twin Cities or a substantial part of Minnesota, set `alert: true` and `alert_url` to the official NWS product (or https://www.weather.gov/mpx/ if no direct link is available). The first page leads with the alert in plain terms: what, where, until when. Drop any lighter framing. The site turns the screen red and links to the official alert.
+```
+{
+  "title": "Winter storm Tuesday night through Wednesday",   // 8 words or fewer, the headline
+  "alerts": [ {"headline": "Winter Storm Watch: Tuesday evening through late Wednesday night",
+               "text": "Hennepin County is in it. A watch means a warning-level storm is possible. ..."} ],
+  "storm": {
+    "track":   "Where it comes from and where it goes, in order, with place names a reader knows.",
+    "timeline": [ {"when": "Tue night, 1 to 2 a.m.", "what": "Drizzle turns to a mix, then snow."} ],
+    "amounts":  [ {"label": "Minneapolis", "value": "4 to 8 in", "note": "3 to 5 Wed plus 1 to 3 Wed night (our sum)"} ],
+    "how_sure": "What the discussion says about confidence and what the forecast still depends on."
+  },
+  "storm_line": "Used only when storm is null: 'No storm in the forecast through Sunday.'",
+  "now": {
+    "summary": "Sky and wind from the observation, one sentence.",
+    "paragraphs": [ "Today: high vs normal, what falls, wind. ", "Tonight: low vs normal, what falls, when." ]
+  },
+  "section_leads": [ "One sentence on how this stretch of days plays out.", "" ],
+  "rows": { "R1": "Text for row R1.", "R2": "..." },
+  "closing": "Wind chills and the outlook past the table."
+}
+```
 
-## When not to publish
+- `alerts`: one entry per active alert, same order as the alerts given. The headline must contain the alert's event name exactly. The text says what the alert means in plain English and who it covers. Empty list when none are active.
+- `storm`: fill it in when an alert such as a storm watch or warning is active, or when the discussion expects a system that brings heavy snow, ice, damaging wind or severe storms within seven days. Otherwise `null` and write `storm_line`. A storm has a track, a timeline (start, peak, end, with clock times), amount cards (Minneapolis from the point forecast, the wider area from the discussion, only what is given), and `how_sure`. If the track is not in the discussion, say so plainly.
+- `now.paragraphs`: cover the current period and the night after it, each compared with normal.
+- `section_leads`: one string per section given, in order. An empty string is fine.
+- `rows`: one text per row id given. Every row says what falls (or "no rain or snow") and when, when the source gives a time. Wind goes in when it is strong enough to matter.
+- `closing`: optional.
 
-Do not publish, and do not write from memory, if:
+## Numbers
 
-- the discussion can't be fetched,
-- the fetched discussion was issued more than 12 hours ago,
-- the discussion is clearly a partial or special update that doesn't cover the forecast period.
+Use only numbers from the data you were given, including the program-computed ones (normals, differences, changes between highs, the snow total). The program rejects any other number. Say "our sum" for the snow total.
 
-Stop and report why. A missing day is better than an invented one.
+## When the program does not publish
 
-## Review stage
-
-Until the site owner says otherwise, daily posts go to a branch named `draft/YYYY-MM-DD` and never straight to `main`. Merging that branch publishes the post.
-
-## Check before committing
-
-1. `python build.py` runs without errors.
-2. Every number in the post appears in the sources, or is a stated conversion of one.
-3. Every system on the radar page appears by name in a source.
-4. Reading the post aloud, nothing in it sounds like a press release.
+If the discussion is more than 12 hours old, the NOAA normals can't be fetched, or two drafts fail the checks, nothing is published for the day and the site shows the last post. That beats a wrong forecast.

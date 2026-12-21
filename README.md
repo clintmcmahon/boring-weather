@@ -4,25 +4,11 @@ Minnesota forecast. Just the forecast. Live at https://clintmcmahon.github.io/bo
 
 The site address comes from `SITE_URL` in `.github/workflows/pages.yml`. To move to a custom domain, set `SITE_URL` to it, add the domain as `static/CNAME`, and configure it in the repo's Pages settings.
 
-A static site built from `posts/YYYY-MM-DD.md` by `build.py` (Python standard library only). Pushing to `main` builds and deploys to GitHub Pages through `.github/workflows/pages.yml`.
+A static site built from `posts/YYYY-MM-DD.json` by `build.py` (Python standard library only). Pushing to `main` builds and deploys to GitHub Pages through `.github/workflows/pages.yml`.
 
-## Post format
+## What a post is
 
-```
-title: Warm through Saturday, cooler Sunday
-issued: 5:44 AM CDT
-source: https://forecast.weather.gov/product.php?site=MPX&issuedby=MPX&product=AFD
-alert: false
-alert_url:
----
-Paragraphs separated by blank lines.
-
-## Optional heading
-
-More text.
-```
-
-When the NWS has any watch, warning, or advisory in effect, set `alert: true` and put the link to the alert in `alert_url`. The post then leads with a banner pointing to the official alert.
+One page, in this order: active alerts, the storm (or a one-line "no storm"), right now, then the days ahead in two tables. See `examples/2026-12-21.json` for a full post and `AUTHORING.md` for the fields and writing rules. The program fills in every temperature, every "vs normal" chip and the current conditions. The model writes the sentences.
 
 ## Local build
 
@@ -30,7 +16,7 @@ When the NWS has any watch, warning, or advisory in effect, set `alert: true` an
 python build.py
 ```
 
-Output goes to `_site/`.
+Output goes to `_site/`. `python build.py --posts examples` builds the example post.
 
 ## One-time setup
 
@@ -38,7 +24,9 @@ In the repo settings under Pages, set the source to GitHub Actions. The custom d
 
 ## Daily automation
 
-`.github/workflows/daily.yml` runs every morning. `scripts/daily.py` pulls the latest NWS Twin Cities forecast discussion, the active alerts for Minneapolis, and the point forecast from api.weather.gov, then asks Claude to write the pages following `AUTHORING.md`. The program, not the model, writes the header (issue time, source, alert flag, alert link). Before anything is saved it checks that every number in the post appears in the fetched data, that every active alert is on page 1, that no agency shorthand is left in, and that `build.py` accepts the file. If a check fails twice, or the discussion is missing or older than 12 hours, nothing is published and the run fails so GitHub emails you.
+`.github/workflows/daily.yml` runs every morning. `scripts/daily.py` pulls five things: the latest NWS Twin Cities forecast discussion, the active alerts for Minneapolis, the point forecast and the current airport observation from api.weather.gov, and NOAA's 1991-2020 daily climate normals for the airport. The program computes the numbers (current temperature and feels-like, normals, differences from normal, changes between highs, the snow total from the NWS ranges) and asks Claude to write only the sentences, following `AUTHORING.md`. A feels-like number is shown only when the NWS publishes one.
+
+Before anything is saved the program checks that every number in the prose appears in the fetched data, that every active alert is on the page and a storm section exists when a storm alert is active, that every table row says what falls and when (when the NWS gives a time), that Right now compares with normal, that no agency shorthand is left in, and that `build.py` accepts the file. If a check fails twice, or the discussion is older than 12 hours, or the normals can't be fetched, nothing is published and the run fails so GitHub emails you.
 
 One-time setup, in the repo's Settings:
 
@@ -53,4 +41,4 @@ Each day the Action pushes the post to a `post/DATE` branch, opens a pull reques
 
 Require a pull request before merging with 0 required approvals, include administrators, and block force pushes and deletions. Do not require status checks: pull requests opened with the workflow token do not trigger other workflows, so a required check would never report and the daily merge would stall. The daily workflow runs the tests and the post checks itself before it opens the pull request; `ci.yml` runs the tests on pull requests you open by hand.
 
-Try it from the Actions tab with "Run workflow" before waiting for the schedule. Tests: `python -m unittest discover -s scripts -p 'test_*.py'`.
+Before waiting for the schedule, run "Daily forecast" from the Actions tab with "check_sources" ticked. It fetches every source, prints what came back, and calls no AI. Then run it again unticked to write a post. Tests: `python -m unittest discover -s scripts -p 'test_*.py'`.
