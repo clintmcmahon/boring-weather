@@ -1,12 +1,12 @@
 name: Daily forecast
 
-# Writes the day's post from NWS data on its own branch, opens a pull request, and
-# (by default) merges it, so main only ever changes through a merge. Two schedule
-# entries cover winter and summer time; the second is a no-op when the first worked.
+# Checks for a new NWS forecast discussion every three hours. When there is one, writes
+# the day's post on its own branch, opens a pull request, and (by default) merges it, so
+# main only ever changes through a merge. When the discussion hasn't changed, the run
+# stops before the AI step and costs nothing.
 on:
   schedule:
-    - cron: "17 11 * * *"
-    - cron: "17 12 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       fetch_only:
@@ -51,14 +51,11 @@ jobs:
         run: |
           D=$(TZ=America/Chicago date +%F)
           echo "date=$D" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then
-            echo "branch=post/$D-update-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-          else
-            echo "branch=post/$D" >> "$GITHUB_OUTPUT"
-            # Skip if today's branch already exists (the second schedule entry, or a pull request left open).
-            if git ls-remote --exit-code --heads origin "post/$D" >/dev/null 2>&1; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            fi
+          echo "branch=post/$D-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          # Don't pile up pull requests: skip while a post pull request is still open. Force ignores this.
+          OPEN=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("post/"))] | length')
+          if [ "$OPEN" != "0" ] && [ "${{ github.event.inputs.force }}" != "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Write post
         if: github.event.inputs.fetch_only != 'true' && steps.guard.outputs.skip != 'true'

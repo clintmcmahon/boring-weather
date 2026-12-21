@@ -100,6 +100,25 @@ class Checks(unittest.TestCase):
             self.assertEqual(build.parse(path)["title"], "Snow Wednesday")
 
 
+class Refreshing(unittest.TestCase):
+    def test_header_records_the_exact_issue_time(self):
+        text = daily.assemble("Snow Wednesday", "## A\nText", ISSUED)
+        self.assertIn("issued_at: 2026-12-21T05:23:00-06:00", text)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "2026-12-21.md"
+            path.write_text(text)
+            self.assertEqual(daily.existing_issued(path), ISSUED)
+            self.assertEqual(build.parse(path)["issued"], "5:23 AM CST")
+
+    def test_post_without_issued_at_reads_as_unknown(self):
+        self.assertIsNone(daily.existing_issued(POST))
+
+    def test_newer_discussion_compares_later(self):
+        newer = ISSUED + datetime.timedelta(hours=6)
+        self.assertTrue(newer > ISSUED)
+        self.assertFalse(ISSUED >= newer)
+
+
 class Saving(unittest.TestCase):
     def test_force_overwrite_replaces_the_post(self):
         with tempfile.TemporaryDirectory() as d:

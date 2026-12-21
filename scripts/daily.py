@@ -11,8 +11,9 @@ Usage: python scripts/daily.py [--dry-run] [--fetch-only] [--force]
 
   --fetch-only  fetch and print the discussion, call nothing else
   --dry-run     print the post instead of saving it
-  --force       rewrite today's post even if one exists (the NWS reissues the
-                discussion several times a day). The old post is kept if the new one fails.
+  --force       rewrite today's post even if the discussion hasn't changed. Without it, an
+                existing post is rewritten only when the NWS has issued a newer discussion
+                than the one the post was built from. The old post is kept if the new one fails.
 
 Exit codes: 0 = post written (or already exists), 1 = nothing written, reason printed.
 Standard library only.
@@ -199,8 +200,20 @@ def check_post(title, body, source, issued, today):
 
 
 def assemble(title, body, issued):
-    head = [f"title: {title}", f"issued: {issued.strftime('%I:%M %p %Z').lstrip('0')}", f"source: {AFD_LINK}", "---"]
+    head = [f"title: {title}", f"issued: {issued.strftime('%I:%M %p %Z').lstrip('0')}",
+            f"issued_at: {issued.isoformat()}", f"source: {AFD_LINK}", "---"]
     return "\n".join(head) + "\n" + body.strip() + "\n"
+
+
+def existing_issued(path):
+    """When the discussion behind an existing post was issued, or None for posts without issued_at."""
+    for line in path.read_text(encoding="utf-8").split("\n---\n", 1)[0].splitlines():
+        if line.lower().startswith("issued_at:"):
+            try:
+                return datetime.datetime.fromisoformat(line.split(":", 1)[1].strip())
+            except ValueError:
+                return None
+    return None
 
 
 def save_post(out, text):
@@ -227,18 +240,22 @@ def main(argv):
     now = datetime.datetime.now(UTC)
     today = datetime.date.fromisoformat(os.environ["BW_DATE"]) if os.environ.get("BW_DATE") else now.astimezone(TZ).date()
     out = ROOT / "posts" / f"{today.isoformat()}.md"
-    if out.exists() and not force and "--fetch-only" not in argv:
-        print(f"{out.name} already exists; nothing to do (use --force to rewrite it)")
-        return 0
+    have = out.exists()
     try:
         source, issued = get_discussion(now)
     except (Skip, RuntimeError, ValueError) as e:
         print(f"Not publishing: {e}", file=sys.stderr)
-        return 1
+        # A scheduled refresh that finds nothing new is not a failure when a post already exists.
+        return 0 if have and "--fetch-only" not in argv else 1
     if "--fetch-only" in argv:
         print(f"Issued {issued:%Y-%m-%d %I:%M %p}, {len(source)} characters\n")
         print(source)
         return 0
+    if have and not force:
+        prev = existing_issued(out)
+        if prev is not None and prev >= issued:
+            print(f"{out.name} is up to date (discussion issued {issued:%I:%M %p}); nothing to do")
+            return 0
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         print("ANTHROPIC_API_KEY must be set", file=sys.stderr)
