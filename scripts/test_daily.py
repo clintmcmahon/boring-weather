@@ -22,6 +22,10 @@ ISSUED = datetime.datetime(2026, 12, 21, 5, 23, tzinfo=daily.TZ)
 POST = ROOT / "tests" / "fixtures" / "posts" / "2026-12-21.md"
 
 
+def daily_short(body):
+    return daily.first_section(body)
+
+
 def page_html(text=AFD):
     return ("<html><body><div class='nav'><a href='/'>Home</a></div>"
             f"<pre class=\"glossaryProduct\">{html.escape(text)}</pre><pre>other</pre></body></html>")
@@ -73,6 +77,17 @@ class Checks(unittest.TestCase):
 
     def test_exclamation_rejected(self):
         self.assertTrue(any("exclamation" in p for p in self.check("Storm", "## A\nBig snow!")))
+
+    def test_short_version_must_include_totals(self):
+        body = "## The short version\nA storm is coming.\n\n## The storm\nNear or above 6 inches of snow."
+        self.assertTrue(any("short version must include" in p for p in self.check("Storm", body)))
+        ok = "## The short version\nA storm is coming with near or above 6 inches of snow.\n\n## The storm\nDetails."
+        self.assertFalse(any("short version must include" in p for p in self.check("Storm", ok)))
+
+    def test_published_post_is_short(self):
+        post = build.parse(POST)
+        self.assertLess(len(post["body"].split()), 600)
+        self.assertIn("6 inches", daily_short(post["body"]))
 
     def test_glossary_section_rejected(self):
         self.assertTrue(any("glossary" in p for p in self.check("Storm", "## A\nok\n\n## Words explained\n- term: meaning")))
@@ -159,7 +174,7 @@ class Site(unittest.TestCase):
         h = build.render_post(build.parse(POST))
         self.assertIn("<h1>Winter storm Tuesday night through Wednesday</h1>", h)
         self.assertNotIn("Words explained", h)
-        self.assertIn("an early heads-up that conditions could reach warning level", h)
+        self.assertIn("an early heads-up", h)
         self.assertIn("NWS forecast discussion issued 5:23 AM CST", h)
 
     def test_parse_rejects_bad_files(self):

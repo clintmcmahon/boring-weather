@@ -40,7 +40,7 @@ UA = "BoringWeather/1.0 (https://github.com/clintmcmahon/boring-weather)"
 TZ = zoneinfo.ZoneInfo("America/Chicago")
 UTC = datetime.timezone.utc
 MAX_AGE_HOURS = 12
-MAX_WORDS = 900
+MAX_WORDS = 600
 
 
 class Skip(Exception):
@@ -181,6 +181,14 @@ def allowed_numbers(source, issued, today):
     return pool
 
 
+TOTALS = re.compile(r'\d+\s*(?:"|[- ]?inch)')
+
+
+def first_section(body):
+    parts = re.split(r"^## .*$", body, flags=re.M)
+    return parts[1] if len(parts) > 1 else ""
+
+
 def check_post(title, body, source, issued, today):
     """Returns a list of problems. Empty list means the post may be saved."""
     problems = []
@@ -192,6 +200,8 @@ def check_post(title, body, source, issued, today):
         problems.append("Body needs '## ' section headings")
     if re.search(r"^## .*(glossary|words explained)", body, re.I | re.M):
         problems.append("Explain terms inside the text, not in a glossary section")
+    if TOTALS.search(source) and not re.search(r"\binch(?:es)?\b", first_section(body), re.I):
+        problems.append("The short version must include the snow, rain or other totals the discussion gives, with numbers and units")
     if "!" in title + body:
         problems.append("No exclamation marks")
     for n in sorted(numbers_in(title + "\n" + body) - allowed_numbers(source, issued, today), key=float):
