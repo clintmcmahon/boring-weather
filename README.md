@@ -1,8 +1,8 @@
 # Boring Weather
 
-Minnesota forecast. Just the forecast. Live at https://clintmcmahon.github.io/boring-weather/.
+Minnesota forecast. Just the forecast. Live at https://boringweather.com.
 
-Every morning an Action fetches the NWS Twin Cities forecast discussion, has Claude summarize it in plain language (technical words explained), and publishes it as a plain page. The site address comes from `SITE_URL` in `.github/workflows/pages.yml`.
+Every morning an Action fetches the NWS Twin Cities forecast discussion, has Claude summarize it in plain language (technical words explained), and publishes it as a plain page. The site address comes from `SITE_URL` in `.github/workflows/pages.yml`. The custom domain is set in the repo's Settings, Pages, Custom domain (no `CNAME` file is needed because the site is deployed by an Action), with `A` records for the bare domain pointing at GitHub (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) and a `www` `CNAME` pointing at `clintmcmahon.github.io`.
 
 ## How it works
 
