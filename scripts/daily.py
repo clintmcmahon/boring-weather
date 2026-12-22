@@ -135,15 +135,21 @@ def build_user_message(text, issued, today):
 
 def call_claude(system, user, key, model):
     body = json.dumps({
-        "model": model, "max_tokens": 3500, "temperature": 0.2,
+        "model": model, "max_tokens": 3500,
         "system": system, "messages": [{"role": "user", "content": user}],
     }).encode()
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages", data=body,
         headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=180) as r:
-        data = json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:600]
+        raise RuntimeError(f"The Anthropic API returned HTTP {e.code}: {detail}") from e
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError(f"Could not reach the Anthropic API: {e}") from e
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
 
 
@@ -281,6 +287,9 @@ def main(argv):
         except ValueError as e:
             problems = [str(e)]
             continue
+        except RuntimeError as e:  # API errors such as billing or a rejected request; retrying won't help
+            print(f"Not publishing: {e}", file=sys.stderr)
+            return 1
         problems = check_post(title, body, source, issued, today)
         if not problems:
             text = assemble(title, body, issued)
