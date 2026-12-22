@@ -4,6 +4,10 @@ The fixture is the real NWS Twin Cities discussion issued 523 AM CST Mon Dec 21 
 """
 import datetime
 import html
+import io
+import json
+import urllib.error
+from unittest import mock
 import pathlib
 import sys
 import tempfile
@@ -113,6 +117,33 @@ class Checks(unittest.TestCase):
             path = pathlib.Path(d) / "2026-12-21.md"
             path.write_text(text)
             self.assertEqual(build.parse(path)["title"], "Snow Wednesday")
+
+
+class ApiCall(unittest.TestCase):
+    def test_http_error_surfaces_the_reason(self):
+        body = io.BytesIO(b'{"error":{"type":"invalid_request_error","message":"Your credit balance is too low"}}')
+        err = urllib.error.HTTPError("https://api.anthropic.com/v1/messages", 400, "Bad Request", {}, body)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(RuntimeError) as cm:
+                daily.call_claude("sys", "user", "key", "model")
+        self.assertIn("HTTP 400", str(cm.exception))
+        self.assertIn("credit balance is too low", str(cm.exception))
+
+    def test_request_has_no_sampling_parameters(self):
+        seen = {}
+
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake(req, timeout=0):
+            seen.update(json.loads(req.data))
+            return Resp(b'{"content":[{"type":"text","text":"TITLE: x"}]}')
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake):
+            self.assertEqual(daily.call_claude("sys", "user", "key", "claude-sonnet-5-5"), "TITLE: x")
+        self.assertNotIn("temperature", seen)
+        self.assertEqual(seen["model"], "claude-sonnet-5-5")
 
 
 class Refreshing(unittest.TestCase):
