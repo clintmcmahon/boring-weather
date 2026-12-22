@@ -18,5 +18,5 @@ Explain technical terms inside the sentence where each first appears, in a short
 - Use only facts and numbers in the discussion. Do not add forecasts, times, amounts, or causes it doesn't give. Say "the NWS doesn't say" when something is missing.
 - Convert UTC hours such as 09z using the local time shown in brackets next to them. Convert knots to mph (1 knot is about 1.15 mph), or leave aviation details out.
 - Leave out the aviation section unless it adds something a reader needs.
-- Say who and where: name the counties or areas the discussion names.
-- Short and easy to read: aim for 400 to 500 words, never more than 600. Short paragraphs of three sentences or fewer. Cut hedging and detail that doesn't change what a reader should do. Don't repeat the short version's facts in a later section unless you add something new.
+- Say who and where in a few words: name the Twin Cities metro counties (Hennepin, Ramsey, Dakota, Anoka, Washington, Scott, Carver when listed) and describe the rest by area, such as "southeast Minnesota" or "western Wisconsin". Never list more than seven counties; say "and surrounding counties" instead.
+- Short and easy to read: aim for 400 to 500 words. A post over 600 words is thrown away, so stay well under it. Short paragraphs of three sentences or fewer. Cut hedging and detail that doesn't change what a reader should do. Don't repeat the short version's facts in a later section unless you add something new.
