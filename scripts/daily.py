@@ -280,8 +280,8 @@ def main(argv):
     model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
     user = build_user_message(source, issued, today)
     problems = []
-    for attempt in range(2):
-        prompt = user if not problems else user + "\n\nYour previous draft was rejected for these reasons. Fix them:\n- " + "\n- ".join(problems)
+    for attempt in range(3):
+        prompt = user if not problems else user + "\n\nYour previous draft was rejected for these reasons. Rewrite it shorter and fix them, cutting well below any limit:\n- " + "\n- ".join(problems)
         try:
             title, body = split_response(call_claude(system, prompt, key, model))
         except ValueError as e:
