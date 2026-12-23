@@ -192,6 +192,13 @@ class Strip(unittest.TestCase):
         self.assertNotIn('class="strip"', build.render_post({**build.parse(POST), "strip": []}))
 
 
+class NoBullets(unittest.TestCase):
+    def test_lists_are_rejected(self):
+        body = "## The short version\n\nSnow of 5 inches.\n\n- Snow: 5 inches\n"
+        problems = daily.check_post("Snow", body, "5 inches", datetime.datetime(2026, 12, 23, 5, tzinfo=daily.TZ), datetime.date(2026, 12, 23))
+        self.assertTrue(any("bullet" in p for p in problems))
+
+
 class Refreshing(unittest.TestCase):
     def test_header_records_the_exact_issue_time(self):
         text = daily.assemble("Snow Wednesday", "## A\nText", ISSUED)

@@ -267,6 +267,8 @@ def check_post(title, body, source, issued, today):
         problems.append(f"Body has {len(body.split())} words; the limit is {MAX_WORDS}")
     if not re.search(r"^## ", body, re.M):
         problems.append("Body needs '## ' section headings")
+    if re.search(r"^\s*(?:[-*\u2022]|\d+[.)])\s", body, re.M):
+        problems.append("No bullet points or lists; write plain paragraphs, including the totals in the short version")
     if re.search(r"^## .*(glossary|words explained)", body, re.I | re.M):
         problems.append("Explain terms inside the text, not in a glossary section")
     if TOTALS.search(source) and not re.search(r"\binch(?:es)?\b", first_section(body), re.I):
