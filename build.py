@@ -44,6 +44,14 @@ h2 { font-size:1.25rem; margin:2rem 0 .4rem; }
 p { margin:0 0 1rem; }
 .site { font-size:1rem; margin:0; }
 .site a { color:#2b2b2b; font-weight:bold; text-decoration:none; }
+.strip { display:flex; gap:.25rem; list-style:none; margin:0 0 1.5rem; padding:0; }
+.strip li { flex:1 1 0; min-width:0; text-align:center; padding:.5rem .1rem; border:1px solid #d8d4c8; border-radius:4px; display:flex; flex-direction:column; gap:.1rem; }
+.strip .d { font-size:.8rem; font-weight:600; }
+.strip .i { font-size:1.6rem; line-height:1.3; }
+.strip .t { font-size:.95rem; }
+.strip .t b, .strip .t span { display:block; }
+.strip .t span { color:#5e5b54; }
+.strip .c { font-size:.68rem; line-height:1.25; color:#5e5b54; }
 .meta, .src, footer { color:#5e5b54; font-size:.9rem; }
 ul { padding-left:1.3rem; }
 li { margin-bottom:.4rem; }
@@ -106,7 +114,13 @@ def parse(path):
         raise ValueError(f"{path.name}: missing title")
     if not body.strip():
         raise ValueError(f"{path.name}: empty body")
+    strip = []
+    for chunk in filter(None, (c.strip() for c in meta.get("strip", "").split(";"))):
+        f = [x.strip() for x in chunk.split("|")]
+        if len(f) == 5:
+            strip.append(dict(zip(("label", "icon", "high", "low", "cond"), f)))
     return {
+        "strip": strip,
         "date": datetime.date.fromisoformat(path.stem),
         "title": meta["title"],
         "issued": meta.get("issued", ""),
@@ -127,9 +141,21 @@ def url_for(d):
     return PREFIX + path_for(d)
 
 
+def render_strip(days):
+    if not days:
+        return ""
+    cells = "".join(
+        f'<li><span class="d">{esc(x["label"])}</span><span class="i" aria-hidden="true">{esc(x["icon"])}</span>'
+        f'<span class="t"><b>{esc(x["high"] or "–")}°</b> <span>{esc(x["low"] or "–")}°</span></span>'
+        f'<span class="c">{esc(x["cond"])}</span></li>'
+        for x in days)
+    return f'<ul class="strip" aria-label="Highs, lows and conditions for the next six days">{cells}</ul>'
+
+
 def render_post(p):
     issued = f" NWS forecast discussion issued {esc(p['issued'])}." if p["issued"] else ""
     return "\n".join([
+        render_strip(p.get("strip", [])),
         f"<h1>{esc(p['title'])}</h1>",
         f'<p class="meta">{esc(long_date(p["date"]))}.{issued}</p>',
         md(p["body"]),

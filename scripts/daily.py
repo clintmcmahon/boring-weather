@@ -114,6 +114,69 @@ def get_discussion(now):
 ZULU = re.compile(r"\b(\d{1,2})z\b", re.I)
 
 
+POINT = "44.9778,-93.2650"  # Minneapolis, the same point as the NWS page Clint reads
+STRIP_DAYS = 6
+
+
+def emoji_for(text):
+    t = text.lower()
+    for words, icon in (
+        (("thunder",), "\u26c8\ufe0f"),
+        (("freezing", "sleet", "ice", "wintry"), "\U0001f9ca"),
+        (("snow", "flurr", "blizzard"), "\U0001f328\ufe0f"),
+        (("rain", "shower", "drizzle"), "\U0001f327\ufe0f"),
+        (("fog", "haze", "smoke"), "\U0001f32b\ufe0f"),
+        (("mostly cloudy",), "\U0001f325\ufe0f"),
+        (("partly", "mostly sunny", "mostly clear"), "\u26c5"),
+        (("cloud", "overcast"), "\u2601\ufe0f"),
+        (("sunny", "clear"), "\u2600\ufe0f"),
+        (("wind", "breezy"), "\U0001f4a8"),
+    ):
+        if any(w in t for w in words):
+            return icon
+    return "\u2601\ufe0f"
+
+
+def strip_from_periods(periods, today):
+    """One entry per calendar day: high from the daytime period, low from the night period, as the NWS lists them."""
+    days = {}
+    for p in periods:
+        date = p["startTime"][:10]
+        day = days.setdefault(date, {"high": None, "low": None, "cond": None})
+        if p.get("isDaytime"):
+            day["high"] = p["temperature"]
+            day["cond"] = p["shortForecast"]
+        else:
+            day["low"] = p["temperature"]
+            day["cond"] = day["cond"] or p["shortForecast"]
+    out = []
+    for date in sorted(days):
+        if date < today.isoformat():
+            continue
+        d = days[date]
+        label = "Today" if not out else datetime.date.fromisoformat(date).strftime("%a")
+        out.append({"label": label, "cond": d["cond"] or "", "high": d["high"], "low": d["low"]})
+    return out[:STRIP_DAYS]
+
+
+def get_strip(today):
+    """Highs, lows and conditions for today and the next five days. Returns [] when the NWS forecast can't be read."""
+    try:
+        point = json.loads(fetch(f"{API}/points/{POINT}", "application/geo+json"))
+        data = json.loads(fetch(point["properties"]["forecast"], "application/geo+json"))
+        return strip_from_periods(data["properties"]["periods"], today)
+    except (RuntimeError, ValueError, KeyError) as e:
+        print(f"No temperature strip: {e}", file=sys.stderr)
+        return []
+
+
+def strip_line(days):
+    def num(v):
+        return "" if v is None else str(v)
+    clean = lambda t: re.sub(r"[|;\n]", " ", t).strip()
+    return "; ".join(f"{clean(d['label'])}|{emoji_for(d['cond'])}|{num(d['high'])}|{num(d['low'])}|{clean(d['cond'])}" for d in days)
+
+
 def zulu_local(hour, today):
     d = datetime.datetime(today.year, today.month, today.day, int(hour), tzinfo=UTC).astimezone(TZ)
     return d.strftime("%I %p").lstrip("0").replace(" AM", " a.m.").replace(" PM", " p.m.")
@@ -215,9 +278,12 @@ def check_post(title, body, source, issued, today):
     return problems
 
 
-def assemble(title, body, issued):
+def assemble(title, body, issued, strip=()):
     head = [f"title: {title}", f"issued: {issued.strftime('%I:%M %p %Z').lstrip('0')}",
-            f"issued_at: {issued.isoformat()}", f"source: {AFD_LINK}", "---"]
+            f"issued_at: {issued.isoformat()}", f"source: {AFD_LINK}"]
+    if strip:
+        head.append(f"strip: {strip_line(strip)}")
+    head.append("---")
     return "\n".join(head) + "\n" + body.strip() + "\n"
 
 
@@ -279,6 +345,7 @@ def main(argv):
     system = (ROOT / "AUTHORING.md").read_text(encoding="utf-8")
     model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
     user = build_user_message(source, issued, today)
+    strip = get_strip(today)
     problems = []
     for attempt in range(3):
         prompt = user if not problems else user + "\n\nYour previous draft was rejected for these reasons. Rewrite it shorter and fix them, cutting well below any limit:\n- " + "\n- ".join(problems)
@@ -292,7 +359,7 @@ def main(argv):
             return 1
         problems = check_post(title, body, source, issued, today)
         if not problems:
-            text = assemble(title, body, issued)
+            text = assemble(title, body, issued, strip)
             if dry:
                 print(text)
                 return 0
