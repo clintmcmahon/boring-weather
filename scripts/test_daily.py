@@ -146,6 +146,52 @@ class ApiCall(unittest.TestCase):
         self.assertEqual(seen["model"], "claude-sonnet-5-5")
 
 
+def _period(start, day, temp, cond):
+    return {"startTime": start, "isDaytime": day, "temperature": temp, "shortForecast": cond}
+
+
+class Strip(unittest.TestCase):
+    PERIODS = [
+        _period("2026-12-23T06:00:00-06:00", True, 31, "Chance Snow Showers"),
+        _period("2026-12-23T18:00:00-06:00", False, 18, "Snow Likely"),
+        _period("2026-12-24T06:00:00-06:00", True, 20, "Mostly Sunny"),
+        _period("2026-12-24T18:00:00-06:00", False, 5, "Clear"),
+    ]
+
+    def test_pairs_highs_and_lows_by_day(self):
+        days = daily.strip_from_periods(self.PERIODS, datetime.date(2026, 12, 23))
+        self.assertEqual([(d["label"], d["high"], d["low"]) for d in days], [("Today", 31, 18), ("Thu", 20, 5)])
+
+    def test_tonight_only_has_no_high(self):
+        days = daily.strip_from_periods(self.PERIODS[1:], datetime.date(2026, 12, 23))
+        self.assertIsNone(days[0]["high"])
+        self.assertEqual(days[0]["low"], 18)
+
+    def test_emoji(self):
+        self.assertEqual(daily.emoji_for("Freezing Rain"), "\U0001f9ca")
+        self.assertEqual(daily.emoji_for("Snow Showers Likely"), "\U0001f328\ufe0f")
+        self.assertEqual(daily.emoji_for("Partly Cloudy"), "\u26c5")
+        self.assertEqual(daily.emoji_for("Sunny"), "\u2600\ufe0f")
+
+    def test_strip_survives_save_and_renders_first(self):
+        days = daily.strip_from_periods(self.PERIODS, datetime.date(2026, 12, 23))
+        issued = datetime.datetime(2026, 12, 23, 5, 0, tzinfo=daily.TZ)
+        text = daily.assemble("Snow today", "## Short\n\nBody.", issued, days)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "2026-12-23.md"
+            path.write_text(text, encoding="utf-8")
+            post = build.parse(path)
+        self.assertEqual(len(post["strip"]), 2)
+        html_out = build.render_post(post)
+        self.assertTrue(html_out.startswith('<ul class="strip"'))
+        self.assertIn("31\u00b0", html_out)
+
+    def test_no_strip_when_forecast_missing(self):
+        issued = datetime.datetime(2026, 12, 23, 5, 0, tzinfo=daily.TZ)
+        self.assertNotIn("strip:", daily.assemble("t", "## a\n\nb", issued))
+        self.assertNotIn('class="strip"', build.render_post({**build.parse(POST), "strip": []}))
+
+
 class Refreshing(unittest.TestCase):
     def test_header_records_the_exact_issue_time(self):
         text = daily.assemble("Snow Wednesday", "## A\nText", ISSUED)
